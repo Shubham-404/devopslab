@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git Classroom Experiment</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: #2a2a40;
+    --accent: #00e5ff;
+    --green: #00ff88;
+    --orange: #ff6b35;
+    --purple: #b16cff;
+    --yellow: #ffd700;
+    --text: #e8e8f0;
+    --muted: #7a7a99;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .badge {
+    display: inline-block;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    padding: 6px 16px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 50%, var(--purple) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* Stats row */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+    animation: fadeUp 0.8s 0.2s ease both;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s 0.3s ease both;
+  }
+
+  .tab {
+    padding: 10px 20px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+
+  .tab:hover { border-color: var(--accent); color: var(--accent); }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+  .tab-content { display: none; animation: fadeUp 0.4s ease both; }
+  .tab-content.active { display: block; }
+
+  /* Phase cards */
+  .phase-grid {
+    display: grid;
+    gap: 20px;
+  }
+
+  .phase-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .phase-card:hover { border-color: var(--accent); }
+
+  .phase-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+
+  .phase-card.setup::before { background: var(--accent); }
+  .phase-card.experiment::before { background: var(--green); }
+  .phase-card.conflict::before { background: var(--orange); }
+  .phase-card.review::before { background: var(--purple); }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .phase-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .phase-card.setup .phase-icon { background: rgba(0,229,255,0.15); }
+  .phase-card.experiment .phase-icon { background: rgba(0,255,136,0.15); }
+  .phase-card.conflict .phase-icon { background: rgba(255,107,53,0.15); }
+  .phase-card.review .phase-icon { background: rgba(177,108,255,0.15); }
+
+  .phase-title { font-size: 20px; font-weight: 700; }
+  .phase-time {
+    margin-left: auto;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+  }
+
+  /* Steps */
+  .steps { display: grid; gap: 12px; }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    padding: 16px;
+    background: var(--surface);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .step:hover { border-color: rgba(0,229,255,0.3); }
+  .step.done { border-color: var(--green); opacity: 0.7; }
+
+  .step-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 2px;
+    transition: all 0.2s;
+  }
+
+  .step.done .step-num {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .step-body { flex: 1; }
+  .step-title { font-weight: 700; margin-bottom: 4px; font-size: 15px; }
+  .step-desc { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  /* Code blocks */
+  .code-block {
+    background: #0d0d16;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+
+  .code-block .comment { color: #4a4a6a; }
+  .code-block .cmd { color: var(--green); }
+  .code-block .arg { color: var(--accent); }
+  .code-block .str { color: var(--yellow); }
+
+  /* Team assignment table */
+  .team-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 16px;
+  }
+
+  .team-table th {
+    background: var(--surface);
+    padding: 10px 16px;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .team-table td {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(42,42,64,0.5);
+  }
+
+  .role-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .role-lead { background: rgba(0,229,255,0.15); color: var(--accent); }
+  .role-dev { background: rgba(0,255,136,0.15); color: var(--green); }
+  .role-review { background: rgba(177,108,255,0.15); color: var(--purple); }
+
+  /* Progress tracker */
+  .progress-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 32px;
+    animation: fadeUp 0.8s 0.4s ease both;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .progress-title { font-weight: 700; font-size: 16px; }
+  .progress-count { font-family: 'Space Mono', monospace; color: var(--accent); font-size: 14px; }
+
+  .progress-bar-bg {
+    background: var(--surface);
+    border-radius: 6px;
+    height: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    border-radius: 6px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+
+  /* Commands cheatsheet */
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .cmd-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+
+  .cmd-card:hover { border-color: var(--accent); }
+
+  .cmd-category {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .cmd-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(42,42,64,0.5);
+    gap: 12px;
+  }
+
+  .cmd-item:last-child { border-bottom: none; }
+  .cmd-name { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--green); }
+  .cmd-desc { font-size: 12px; color: var(--muted); text-align: right; }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scenario box */
+  .scenario-box {
+    background: rgba(255,107,53,0.08);
+    border: 1px solid rgba(255,107,53,0.3);
+    border-radius: 12px;
+    padding: 20px;
+    margin-top: 16px;
+  }
+
+  .scenario-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--orange);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .tip-box {
+    background: rgba(0,229,255,0.06);
+    border: 1px dashed rgba(0,229,255,0.25);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .tip-box strong { color: var(--accent); }
+
+  @media (max-width: 600px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .phase-time { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <div class="badge">⚡ CLASSROOM EXPERIMENT</div>
+    <h1>Git Version Control<br>Live Lab</h1>
+    <p class="subtitle">A hands-on experiment for 30 students to experience commits, pushes, pulls, and merge conflicts in real time.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-num">30</div>
+      <div class="stat-label">Students</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">6</div>
+      <div class="stat-label">Teams</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">4</div>
+      <div class="stat-label">Phases</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">60</div>
+      <div class="stat-label">Minutes</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-title">🎯 Class Progress</span>
+      <span class="progress-count" id="prog-count">0 / 20 steps done</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="prog-bar"></div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('experiment')">🧪 Experiment</button>
+    <button class="tab" onclick="switchTab('teams')">👥 Team Setup</button>
+    <button class="tab" onclick="switchTab('commands')">💻 Commands</button>
+  </div>
+
+  <!-- EXPERIMENT TAB -->
+  <div id="tab-experiment" class="tab-content active">
+    <div class="phase-grid">
+
+      <!-- Phase 1 -->
+      <div class="phase-card setup">
+        <div class="phase-header">
+          <div class="phase-icon">🛠️</div>
+          <div>
+            <div class="phase-title">Phase 1 — Setup & Clone</div>
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">Teacher creates repo, students clone it</div>
+          </div>
+          <div class="phase-time">⏱ 10 min</div>
+        </div>
+
+        <div class="steps" id="phase1-steps">
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">Teacher: Create a GitHub Repository</div>
+              <div class="step-desc">Go to GitHub → New Repo → Name it <code style="color:var(--accent)">git-class-lab</code> → Add a README → Make it Public.</div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">Teacher: Add a starter file</div>
+              <div class="step-desc">Create <code style="color:var(--accent)">story.txt</code> in the repo with the line: <em>"Chapter 1: Once upon a time..."</em></div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">Students: Clone the Repository</div>
+              <div class="step-desc">Share the repo URL with all students. Each student runs:</div>
+              <div class="code-block">
+                <span class="comment"># Replace URL with your teacher's repo link</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git clone</span> <span class="str">https://github.com/teacher/git-class-lab.git</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">cd</span> git-class-lab
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">Students: Create their own branch</div>
+              <div class="step-desc">Each student creates a branch with their name so work doesn't clash.</div>
+              <div class="code-block">
+                <span class="comment"># Replace "yourname" with your actual name</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git checkout -b</span> <span class="str">student-yourname</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase-card experiment">
+        <div class="phase-header">
+          <div class="phase-icon">✍️</div>
+          <div>
+            <div class="phase-title">Phase 2 — Edit, Commit & Push</div>
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">Every student adds their own line to the story</div>
+          </div>
+          <div class="phase-time">⏱ 15 min</div>
+        </div>
+
+        <div class="steps">
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">5</div>
+            <div class="step-body">
+              <div class="step-title">Students: Edit story.txt</div>
+              <div class="step-desc">Open the file and add one creative sentence continuing the story. Each student adds something different.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">nano</span> story.txt<br>
+                <span class="comment"># Add your line, then Ctrl+X → Y → Enter to save</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">6</div>
+            <div class="step-body">
+              <div class="step-title">Students: Stage the change</div>
+              <div class="step-desc">Tell Git to track your edited file.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git status</span><br>
+                <span class="comment"># You'll see story.txt marked as modified</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git add</span> story.txt
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">7</div>
+            <div class="step-body">
+              <div class="step-title">Students: Commit the change</div>
+              <div class="step-desc">Save a snapshot of your work with a meaningful message.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git commit -m</span> <span class="str">"Add Chapter 1 line by YourName"</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">8</div>
+            <div class="step-body">
+              <div class="step-title">Students: Push to GitHub</div>
+              <div class="step-desc">Upload your branch to the shared repository online.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git push origin</span> <span class="str">student-yourname</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="tip-box">
+          💡 <strong>Teacher Tip:</strong> Open GitHub in a browser on the projector. Refresh after each push so students can <em>see their branches appear live</em> on the repo page. This is the "wow" moment!
+        </div>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase-card conflict">
+        <div class="phase-header">
+          <div class="phase-icon">⚡</div>
+          <div>
+            <div class="phase-title">Phase 3 — Pull & Merge Conflict</div>
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">Experience what happens when two people edit the same line</div>
+          </div>
+          <div class="phase-time">⏱ 20 min</div>
+        </div>
+
+        <div class="steps">
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">9</div>
+            <div class="step-body">
+              <div class="step-title">Teacher: Merge one student's branch into main</div>
+              <div class="step-desc">On GitHub, open a Pull Request from Student A's branch → merge it into <code style="color:var(--accent)">main</code>. Now main has a new line.</div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">10</div>
+            <div class="step-body">
+              <div class="step-title">All Students: Pull the latest main</div>
+              <div class="step-desc">Students switch to main and pull the latest changes to see what was merged.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git checkout</span> main<br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git pull origin</span> main<br>
+                <span class="comment"># story.txt now has the merged line!</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">11</div>
+            <div class="step-body">
+              <div class="step-title">🔥 Create a conflict on purpose!</div>
+              <div class="step-desc">Pick 2 students (Student A & B). Both edit the SAME line in story.txt differently on their own branches, then push.</div>
+              <div class="scenario-box">
+                <div class="scenario-title">⚠️ CONFLICT SCENARIO</div>
+                Student A writes: <em>"The dragon flew over the mountain."</em><br><br>
+                Student B writes: <em>"The dragon dove into the sea."</em><br><br>
+                Both push. Teacher tries to merge both → <strong style="color:var(--orange)">CONFLICT!</strong>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">12</div>
+            <div class="step-body">
+              <div class="step-title">Resolve the conflict together</div>
+              <div class="step-desc">Git marks the conflict in the file. Students learn to read the markers and decide which line to keep.</div>
+              <div class="code-block">
+                <span class="comment"># Git marks conflicts like this:</span><br>
+                &lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD<br>
+                <span class="str">The dragon flew over the mountain.</span><br>
+                =======<br>
+                <span class="str">The dragon dove into the sea.</span><br>
+                &gt;&gt;&gt;&gt;&gt;&gt;&gt; student-b<br><br>
+                <span class="comment"># Delete the markers, keep one line, then:</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git add</span> story.txt<br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git commit -m</span> <span class="str">"Resolve merge conflict"</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="phase-card review">
+        <div class="phase-header">
+          <div class="phase-icon">🎉</div>
+          <div>
+            <div class="phase-title">Phase 4 — View History & Debrief</div>
+            <div style="color:var(--muted); font-size:13px; margin-top:4px;">See the full commit timeline and reflect</div>
+          </div>
+          <div class="phase-time">⏱ 15 min</div>
+        </div>
+
+        <div class="steps">
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">13</div>
+            <div class="step-body">
+              <div class="step-title">Students: View the commit log</div>
+              <div class="step-desc">See every commit ever made on the project — who did what and when.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git log --oneline --graph --all</span><br>
+                <span class="comment"># Shows a visual tree of all branches and commits</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">14</div>
+            <div class="step-body">
+              <div class="step-title">Students: See exact changes in a commit</div>
+              <div class="step-desc">Copy any commit ID from the log and inspect exactly what changed.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git show</span> <span class="str">abc1234</span><br>
+                <span class="comment"># Replace abc1234 with an actual commit ID from git log</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">15</div>
+            <div class="step-body">
+              <div class="step-title">Students: Travel back in time</div>
+              <div class="step-desc">Checkout an old commit to see what the file looked like before any changes.</div>
+              <div class="code-block">
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git checkout</span> <span class="str">abc1234</span> -- story.txt<br>
+                <span class="comment"># story.txt now shows the old version!</span><br>
+                <span class="cmd">root@DESKTOP:~#</span> <span class="arg">git checkout HEAD</span> -- story.txt<br>
+                <span class="comment"># Restore back to latest</span>
+              </div>
+            </div>
+          </div>
+          <div class="step" onclick="toggleStep(this)">
+            <div class="step-num">16</div>
+            <div class="step-body">
+              <div class="step-title">🎓 Class Debrief Questions</div>
+              <div class="step-desc">Discuss as a group: What is a commit? Why do branches matter? What problem did merge conflicts cause — and how did Git help fix it?</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          💡 <strong>Bonus Challenge:</strong> Ask each student to <strong>revert their own commit</strong> using <code style="color:var(--accent)">git revert</code> and see how Git creates a new "undo" commit without deleting history.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- TEAMS TAB -->
+  <div id="tab-teams" class="tab-content">
+    <div class="phase-card setup">
+      <div class="phase-header">
+        <div class="phase-icon">👥</div>
+        <div>
+          <div class="phase-title">Team Structure — 6 Teams of 5</div>
+          <div style="color:var(--muted); font-size:13px; margin-top:4px;">Each team works on the same shared repo with assigned roles</div>
+        </div>
+      </div>
+
+      <table class="team-table">
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th>Students</th>
+            <th>Branch Name</th>
+            <th>Assigned Role</th>
+            <th>Task</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>🔵 Team Alpha</td>
+            <td>Students 1–5</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-alpha</code></td>
+            <td><span class="role-badge role-lead">Repo Lead</span></td>
+            <td>Write Chapter 1 of story.txt</td>
+          </tr>
+          <tr>
+            <td>🟢 Team Beta</td>
+            <td>Students 6–10</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-beta</code></td>
+            <td><span class="role-badge role-dev">Developer</span></td>
+            <td>Write Chapter 2 of story.txt</td>
+          </tr>
+          <tr>
+            <td>🟡 Team Gamma</td>
+            <td>Students 11–15</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-gamma</code></td>
+            <td><span class="role-badge role-dev">Developer</span></td>
+            <td>Write Chapter 3 of story.txt</td>
+          </tr>
+          <tr>
+            <td>🟠 Team Delta</td>
+            <td>Students 16–20</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-delta</code></td>
+            <td><span class="role-badge role-review">Reviewer</span></td>
+            <td>Review & merge Alpha + Beta PRs</td>
+          </tr>
+          <tr>
+            <td>🔴 Team Epsilon</td>
+            <td>Students 21–25</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-epsilon</code></td>
+            <td><span class="role-badge role-review">Reviewer</span></td>
+            <td>Review & merge Gamma PR, create conflict</td>
+          </tr>
+          <tr>
+            <td>🟣 Team Zeta</td>
+            <td>Students 26–30</td>
+            <td><code style="color:var(--accent); font-family:'Space Mono',monospace; font-size:12px">team-zeta</code></td>
+            <td><span class="role-badge role-lead">Conflict Fixers</span></td>
+            <td>Resolve all merge conflicts, finalize story</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="tip-box" style="margin-top:20px;">
+        💡 <strong>Within each team:</strong> Rotate roles — one student types commands, one reads instructions aloud, one watches for errors, one tracks progress, one reports to the class. Every student should push at least one commit.
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMANDS TAB -->
+  <div id="tab-commands" class="tab-content">
+    <div class="cmd-grid">
+      <div class="cmd-card">
+        <div class="cmd-category">📁 Setup</div>
+        <div class="cmd-item"><span class="cmd-name">git clone &lt;url&gt;</span><span class="cmd-desc">Download repo</span></div>
+        <div class="cmd-item"><span class="cmd-name">git init</span><span class="cmd-desc">New local repo</span></div>
+        <div class="cmd-item"><span class="cmd-name">git config --global</span><span class="cmd-desc">Set name/email</span></div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd-category">📸 Save Work</div>
+        <div class="cmd-item"><span class="cmd-name">git status</span><span class="cmd-desc">See what changed</span></div>
+        <div class="cmd-item"><span class="cmd-name">git add .</span><span class="cmd-desc">Stage all changes</span></div>
+        <div class="cmd-item"><span class="cmd-name">git commit -m ""</span><span class="cmd-desc">Save a snapshot</span></div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd-category">🌿 Branches</div>
+        <div class="cmd-item"><span class="cmd-name">git branch</span><span class="cmd-desc">List branches</span></div>
+        <div class="cmd-item"><span class="cmd-name">git checkout -b</span><span class="cmd-desc">Create + switch</span></div>
+        <div class="cmd-item"><span class="cmd-name">git merge &lt;branch&gt;</span><span class="cmd-desc">Merge branch in</span></div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd-category">🌐 Remote</div>
+        <div class="cmd-item"><span class="cmd-name">git push origin</span><span class="cmd-desc">Upload to GitHub</span></div>
+        <div class="cmd-item"><span class="cmd-name">git pull origin</span><span class="cmd-desc">Download latest</span></div>
+        <div class="cmd-item"><span class="cmd-name">git fetch</span><span class="cmd-desc">Check for updates</span></div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd-category">🕰️ History</div>
+        <div class="cmd-item"><span class="cmd-name">git log --oneline</span><span class="cmd-desc">Compact history</span></div>
+        <div class="cmd-item"><span class="cmd-name">git log --graph</span><span class="cmd-desc">Visual tree</span></div>
+        <div class="cmd-item"><span class="cmd-name">git show &lt;id&gt;</span><span class="cmd-desc">Inspect a commit</span></div>
+      </div>
+      <div class="cmd-card">
+        <div class="cmd-category">↩️ Undo</div>
+        <div class="cmd-item"><span class="cmd-name">git revert &lt;id&gt;</span><span class="cmd-desc">Safe undo commit</span></div>
+        <div class="cmd-item"><span class="cmd-name">git reset HEAD file</span><span class="cmd-desc">Unstage file</span></div>
+        <div class="cmd-item"><span class="cmd-name">git diff</span><span class="cmd-desc">See unsaved changes</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function switchTab(name) {
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    event.target.classList.add('active');
+  }
+
+  let doneCount = 0;
+  const totalSteps = 16;
+
+  function toggleStep(el) {
+    const wasDone = el.classList.contains('done');
+    el.classList.toggle('done');
+    const num = el.querySelector('.step-num');
+    if (!wasDone) {
+      num.textContent = '✓';
+      doneCount++;
+    } else {
+      const stepIndex = Array.from(el.parentElement.children).indexOf(el) + 1;
+      num.textContent = stepIndex;
+      doneCount--;
+    }
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const pct = Math.round((doneCount / totalSteps) * 100);
+    document.getElementById('prog-bar').style.width = pct + '%';
+    document.getElementById('prog-count').textContent = `${doneCount} / ${totalSteps} steps done`;
+  }
+</script>
+</body>
+</html>
